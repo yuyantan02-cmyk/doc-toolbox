@@ -1,0 +1,12 @@
+INFO:     Started server process [22509]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:36296 - "GET /api/meta HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36310 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36316 - "POST /api/translate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48184 - "GET /api/jobs/035bd2f59706 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48196 - "GET /api/jobs/035bd2f59706 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55422 - "GET /api/jobs/035bd2f59706 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55424 - "GET /api/jobs/035bd2f59706 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55432 - "GET /api/jobs/035bd2f59706/download HTTP/1.1" 200 OK

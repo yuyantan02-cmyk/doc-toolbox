@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文档工具箱 · 翻译 / 图片转 PDF / PDF 压缩</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --text:#1a2233; --muted:#66738c; --border:#e3e8f2;
+  --accent:#4f6df5; --accent2:#8b5cf6; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --shadow:0 8px 30px rgba(31,45,90,.08); --radius:16px;
+}
+[data-theme="dark"]{
+  --bg:#0e1220; --card:#171d30; --text:#e8ecf6; --muted:#94a1bd; --border:#27304a;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,Roboto,sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px 64px}
+
+/* ---------- 头部 ---------- */
+header{position:relative;overflow:hidden;border-radius:0 0 28px 28px;color:#fff;
+  background:linear-gradient(120deg,#3b5bdb,#7048e8 55%,#9775fa);padding:44px 20px 34px;text-align:center}
+header .glyphs{position:absolute;inset:0;pointer-events:none;opacity:.22;font-weight:700}
+header .glyphs span{position:absolute;animation:float 7s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(4deg)}}
+header h1{font-size:clamp(28px,5vw,42px);letter-spacing:2px;position:relative}
+header p{margin-top:10px;opacity:.92;font-size:15px;position:relative}
+.stats{display:flex;gap:12px;justify-content:center;margin-top:22px;flex-wrap:wrap;position:relative}
+.stat{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25);
+  border-radius:14px;padding:10px 20px;min-width:118px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;opacity:.9}
+#themeBtn{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.18);color:#fff;
+  border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13px;z-index:2}
+
+/* ---------- 三步流程 ---------- */
+.steps{display:flex;align-items:center;justify-content:center;gap:8px;margin:26px 0 6px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);
+  border-radius:999px;padding:8px 16px;font-size:14px;box-shadow:var(--shadow)}
+.step i{font-style:normal;background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+.step-arrow{color:var(--muted)}
+
+/* ---------- 工具切换 ---------- */
+.tabs{display:flex;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:6px;margin:20px 0;box-shadow:var(--shadow)}
+.tab{flex:1;border:none;background:transparent;color:var(--muted);font-size:15px;font-weight:600;
+  padding:12px 6px;border-radius:12px;cursor:pointer;transition:.25s}
+.tab.active{background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;
+  box-shadow:0 6px 18px rgba(79,109,245,.35)}
+.panel{display:none;animation:fadeUp .35s ease}
+.panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px;box-shadow:var(--shadow);margin-bottom:18px}
+.card h2{font-size:17px;margin-bottom:6px}
+.hint{color:var(--muted);font-size:13px;line-height:1.7}
+
+/* ---------- 上传区 ---------- */
+.drop{border:2px dashed var(--border);border-radius:var(--radius);padding:36px 16px;text-align:center;
+  cursor:pointer;transition:.25s;background:linear-gradient(180deg,transparent,rgba(79,109,245,.04))}
+.drop:hover,.drop.over{border-color:var(--accent);transform:scale(1.005);
+  background:linear-gradient(180deg,transparent,rgba(79,109,245,.10))}
+.drop .big{font-size:34px}
+.drop p{margin-top:8px;color:var(--muted);font-size:14px}
+.badges{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:700;color:#fff;border-radius:8px;padding:4px 10px}
+.b-pdf{background:#e03131}.b-docx{background:#1971c2}.b-xlsx{background:#2f9e44}.b-img{background:#f08c00}
+.fileline{margin-top:12px;font-size:14px;font-weight:600;word-break:break-all}
+
+/* ---------- 表单 ---------- */
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:16px}
+.field{flex:1;min-width:180px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+select,input[type=text],input[type=password]{width:100%;padding:11px 12px;border:1px solid var(--border);
+  border-radius:12px;background:var(--card);color:var(--text);font-size:14px;outline:none;transition:.2s}
+select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,109,245,.18)}
+.swap{border:1px solid var(--border);background:var(--card);color:var(--accent);width:42px;height:42px;
+  border-radius:50%;cursor:pointer;font-size:17px;flex:none;transition:.3s}
+.swap:hover{transform:rotate(180deg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;
+  padding:6px 14px;font-size:13px;cursor:pointer;transition:.2s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn{border:none;border-radius:14px;padding:14px 30px;font-size:16px;font-weight:700;cursor:pointer;
+  color:#fff;background:linear-gradient(120deg,var(--accent),var(--accent2));
+  box-shadow:0 8px 22px rgba(79,109,245,.35);transition:.25s;width:100%;margin-top:20px}
+.btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(79,109,245,.42)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+details.settings{margin-top:18px;border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+details.settings summary{cursor:pointer;font-weight:700;font-size:14px}
+.settings .row{margin-top:12px}
+
+/* ---------- 图片网格 ---------- */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;margin-top:16px}
+.thumb{position:relative;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg)}
+.thumb img{width:100%;height:96px;object-fit:cover;display:block}
+.thumb .nm{font-size:11px;padding:5px 7px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb .ops{position:absolute;top:5px;right:5px;display:flex;gap:4px}
+.thumb .ops button{width:24px;height:24px;border:none;border-radius:7px;background:rgba(0,0,0,.55);
+  color:#fff;cursor:pointer;font-size:12px}
+.thumb .no{position:absolute;top:5px;left:5px;background:var(--accent);color:#fff;font-size:11px;
+  font-weight:700;border-radius:7px;padding:2px 7px}
+.radio-cards{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.rcard{flex:1;min-width:220px;border:2px solid var(--border);border-radius:14px;padding:14px 16px;cursor:pointer;transition:.2s}
+.rcard.on{border-color:var(--accent);background:rgba(79,109,245,.06)}
+.rcard b{font-size:15px}
+.rcard p{color:var(--muted);font-size:13px;margin-top:5px;line-height:1.6}
+.tag{font-size:11px;font-weight:700;color:#fff;background:var(--ok);border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+
+/* ---------- 任务列表 ---------- */
+.jobs-head{display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px}
+.jobs-head h2{font-size:18px}
+.empty{text-align:center;padding:44px 16px;color:var(--muted)}
+.empty .art{font-size:52px;margin-bottom:10px}
+.job{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);margin-bottom:12px;animation:fadeUp .35s ease}
+.job .icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;color:#fff;
+  font-weight:800;font-size:13px;flex:none}
+.job .main{flex:1;min-width:0}
+.job .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .meta{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.6}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:4px 12px;flex:none}
+.p-processing{background:rgba(217,119,6,.14);color:var(--warn)}
+.p-done{background:rgba(22,163,74,.14);color:var(--ok)}
+.p-failed{background:rgba(220,38,38,.13);color:var(--bad)}
+.bar{height:7px;border-radius:99px;background:var(--border);margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .4s;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));position:relative;overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);
+  animation:shine 1.4s infinite}
+@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.dl{border:none;border-radius:11px;padding:10px 18px;font-weight:700;cursor:pointer;color:#fff;
+  background:var(--ok);flex:none;transition:.2s}
+.dl:hover{filter:brightness(1.08)}
+.del{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:11px;
+  padding:10px 12px;cursor:pointer;flex:none}
+.del:hover{color:var(--bad);border-color:var(--bad)}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-height:1.8}
+@media(max-width:640px){.job{flex-wrap:wrap}.tab{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="glyphs" id="glyphs"></div>
+  <button id="themeBtn">🌙 深色</button>
+  <h1>文档工具箱</h1>
+  <p>逐句严谨翻译 · 图片转 PDF · PDF 无损压缩 —— 文件只在本机处理</p>
+  <div class="stats">
+    <div class="stat"><b id="stDone">0</b><span>已完成任务</span></div>
+    <div class="stat"><b id="stSent">0</b><span>累计翻译句数</span></div>
+    <div class="stat"><b>100+</b><span>支持语言</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="steps">
+    <div class="step"><i>1</i>上传文件</div><span class="step-arrow">→</span>
+    <div class="step"><i>2</i>选好选项</div><span class="step-arrow">→</span>
+    <div class="step"><i>3</i>下载结果</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="translate">🌐 文档翻译</button>
+    <button class="tab" data-tab="image2pdf">🖼️ 图片转 PDF</button>
+    <button class="tab" data-tab="compress">🗜️ PDF 压缩</button>
+  </div>
+
+  <!-- 翻译 -->
+  <section class="panel active" id="panel-translate">
+    <div class="card">
+      <h2>上传文档，逐句严谨翻译</h2>
+      <p class="hint">PDF 保留原版式原位替换译文；Word 保留样式；Excel 只翻文字、公式不动。扫描版 PDF（纯图片）暂不支持。</p>
+      <div class="drop" id="dropTranslate" style="margin-top:16px">
+        <div class="big">📄</div><p>拖拽文件到这里，或点击选择（单文件上限 70MB）</p>
+        <div class="badges"><span class="badge b-pdf">PDF</span><span class="badge b-docx">Word</span><span class="badge b-xlsx">Excel</span></div>
+        <div class="fileline" id="fileTranslate"></div>
+      </div>
+      <input type="file" id="inputTranslate" accept=".pdf,.docx,.xlsx" hidden>
+      <div class="row">
+        <div class="field"><label>源语言</label><select id="srcLang"></select></div>
+        <button class="swap" id="swapLang" title="交换语言">⇄</button>
+        <div class="field"><label>目标语言（可多选，一档多译）</label><select id="tgtLang"></select></div>
+      </div>
+      <div class="chips" id="langChips"></div>
+      <div class="chips" id="tgtTags" style="margin-top:8px"></div>
+      <details class="settings" id="apiSettings">
+        <summary>⚙️ 翻译接口设置（自己的 API Key）</summary>
+        <p class="hint" style="margin-top:8px">翻译由你配置的大模型接口完成，Key 只保存在你的浏览器里、经本机后端转发，不会上传到别处。可用 OpenAI / DeepSeek / 通义 / 豆包 / Kimi / 智谱，或本地 Ollama（完全免费离线）。</p>
+        <div class="row">
+          <div class="field"><label>服务商预设</label><select id="provider"></select></div>
+          <div class="field"><label>模型名</label><input type="text" id="model" placeholder="如 deepseek-chat"></div>
+        </div>
+        <div style="margin:12px 0">
+          <button class="chip" id="btnSysInfo" type="button">🖥️ 检测我的电脑能跑哪个本地模型</button>
+          <p class="hint" id="sysInfoResult" style="margin-top:8px"></p>
+        </div>
+        <div class="row">
+          <div class="field"><label>接口地址 base_url</label><input type="text" id="baseUrl" placeholder="https://api.deepseek.com/v1"></div>
+          <div class="field"><label>API Key</label><input type="password" id="apiKey" placeholder="sk-…（本地 Ollama 可留空）"></div>
+        </div>
+      </details>
+      <button class="btn" id="btnTranslate">开始翻译</button>
+    </div>
+  </section>
+
+  <!-- 图片转 PDF -->
+  <section class="panel" id="panel-image2pdf">
+    <div class="card">
+      <h2>多图合并为一个 PDF</h2>
+      <p class="hint">图片原样嵌入，不重新压缩，画质零损失。可拖动下方箭头调整顺序，每图一页。</p>
+      <div class="drop" id="dropImages" style="margin-top:16px">
+        <div class="big">🖼️</div><p>拖拽图片到这里，或点击多选（全部图片合计不超过 70MB）</p>
+        <div class="badges"><span class="badge b-img">JPG</span><span class="badge b-img">PNG</span><span class="badge b-img">WebP</span><span class="badge b-img">GIF</span><span class="badge b-img">BMP</span></div>
+      </div>
+      <input type="file" id="inputImages" accept="image/*" multiple hidden>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="radio-cards" id="pageSizeCards">
+        <div class="rcard on" data-v="original"><b>原图尺寸</b><span class="tag">推荐</span><p>页面与图片同尺寸，画质与比例完全一致。</p></div>
+        <div class="rcard" data-v="a4"><b>A4 适配</b><p>A4 页面，图片等比缩放居中，适合打印。</p></div>
+      </div>
+      <button class="btn" id="btnImage2pdf">生成 PDF</button>
+    </div>
+  </section>
+
+  <!-- PDF 压缩 -->
+  <section class="panel" id="panel-compress">
+    <div class="card">
+      <h2>压缩 PDF，只压体积不压画质</h2>
+      <p class="hint">无损模式图片不降分辨率、不有损重编码，绝不变马赛克；能压多少取决于原文件本身，已优化过的文件降幅会比较小。</p>
+      <div class="drop" id="dropCompress" style="margin-top:16px">
+        <div class="big">🗜️</div><p>拖拽 PDF 到这里，或点击选择（单文件上限 70MB）</p>
+        <div class="badges"><span class="badge b-pdf">PDF</span></div>
+        <div class="fileline" id="fileCompress"></div>
+      </div>
+      <input type="file" id="inputCompress" accept=".pdf" hidden>
+      <div class="radio-cards" id="modeCards">
+        <div class="rcard on" data-v="lossless"><b>无损压缩</b><span class="tag">画质零损失</span><p>清理冗余、优化流压缩、精简字体，图片逐字节不变。</p></div>
+        <div class="rcard" data-v="balanced"><b>均衡压缩</b><p>图片适度重编码，体积更小；画质轻微影响，肉眼基本看不出。</p></div>
+      </div>
+      <button class="btn" id="btnCompress">开始压缩</button>
+    </div>
+  </section>
+
+  <div class="jobs-head"><h2>任务列表</h2><span class="hint" id="jobCount"></span></div>
+  <div id="jobs">
+    <div class="card empty" id="emptyJobs">
+      <div class="art">🌍</div>
+      <p>还没有任务。上传一个文件，开始第一次处理吧。</p>
+    </div>
+  </div>
+
+  <footer>文档工具箱 · 开源 MIT 协议 · 文件只在本机处理，翻译句子发送到你自己配置的接口</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const jobs = new Map();
+let languages = [], providers = [];
+let translateFile = null, compressFile = null, imageFiles = [];
+let pageSize = "original", compressMode = "lossless";
+
+/* 头部字形装饰 */
+(() => {
+  const glyphs = ["中","A","あ","한","Ж","ع","ก","Ω","ñ","文","訳","译"];
+  const box = $("#glyphs");
+  glyphs.forEach((g,i)=>{
+    const s=document.createElement("span"); s.textContent=g;
+    s.style.left=(4+i*8.2)+"%"; s.style.top=(12+((i*37)%62))+"%";
+    s.style.fontSize=(26+((i*13)%30))+"px"; s.style.animationDelay=(i*0.55)+"s";
+    box.appendChild(s);
+  });
+})();
+
+/* 深浅色 */
+const themeBtn = $("#themeBtn");
+function setTheme(t){document.documentElement.dataset.theme=t;
+  themeBtn.textContent = t==="dark" ? "☀️ 浅色" : "🌙 深色"; localStorage.setItem("dt-theme",t);}
+setTheme(localStorage.getItem("dt-theme") || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+themeBtn.onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+
+/* 页签 */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===t));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+t.dataset.tab));
+});
+
+/* 拖拽上传通用 */
+function bindDrop(dropId,inputId,onFiles){
+  const drop=$(dropId),input=$(inputId);
+  drop.onclick=()=>input.click();
+  input.onchange=()=>{onFiles([...input.files]);input.value="";};
+  ["dragover","dragenter"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over");}));
+  ["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over");}));
+  drop.addEventListener("drop",ev=>onFiles([...ev.dataTransfer.files]));
+}
+bindDrop("#dropTranslate","#inputTranslate",fs=>{
+  if(!fs.length)return; translateFile=fs[0];
+  $("#fileTranslate").textContent="📎 "+translateFile.name+"（"+fmtSize(translateFile.size)+"）";
+});
+bindDrop("#dropCompress","#inputCompress",fs=>{
+  if(!fs.length)return; compressFile=fs[0];
+  $("#fileCompress").textContent="📎 "+compressFile.name+"（"+fmtSize(compressFile.size)+"）";
+});
+bindDrop("#dropImages","#inputImages",fs=>{
+  imageFiles.push(...fs.filter(f=>f.type.startsWith("image/"))); renderThumbs();
+});
+
+/* 图片缩略图与排序 */
+function renderThumbs(){
+  const box=$("#thumbs"); box.innerHTML="";
+  imageFiles.forEach((f,i)=>{
+    const d=document.createElement("div"); d.className="thumb";
+    d.innerHTML=`<span class="no">${i+1}</span><img src="${URL.createObjectURL(f)}">
+      <div class="ops"><button data-a="l">←</button><button data-a="r">→</button><button data-a="x">✕</button></div>
+      <div class="nm">${f.name}</div>`;
+    d.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      const a=b.dataset.a;
+      if(a==="x")imageFiles.splice(i,1);
+      if(a==="l"&&i>0)[imageFiles[i-1],imageFiles[i]]=[imageFiles[i],imageFiles[i-1]];
+      if(a==="r"&&i<imageFiles.length-1)[imageFiles[i+1],imageFiles[i]]=[imageFiles[i],imageFiles[i+1]];
+      renderThumbs();
+    });
+    box.appendChild(d);
+  });
+}
+
+/* 单选卡片 */
+function bindCards(id,set){document.querySelectorAll(id+" .rcard").forEach(c=>c.onclick=()=>{
+  document.querySelectorAll(id+" .rcard").forEach(x=>x.classList.toggle("on",x===c)); set(c.dataset.v);});}
+bindCards("#pageSizeCards",v=>pageSize=v);
+bindCards("#modeCards",v=>compressMode=v);
+
+/* 语言与服务商 */
+async function loadMeta(){
+  const meta=await (await fetch("/api/meta")).json();
+  languages=meta.languages; providers=meta.providers;
+  const src=$("#srcLang"),tgt=$("#tgtLang");
+  const grouped=()=>{const g={};languages.forEach(l=>{(g[l.group]=g[l.group]||[]).push(l);});
+    return Object.entries(g).map(([name,ls])=>`<optgroup label="${name}">`+
+      ls.map(l=>`<option value="${l.code}">${l.native} ${l.zh}</option>`).join("")+"</optgroup>").join("");};
+  src.innerHTML='<option value="auto">自动检测</option>'+grouped();
+  tgt.innerHTML=grouped();
+  tgt.value="en";
+  selectedTargets=new Set(["en"]); renderTgtTags();
+  const chips=["zh-CN","en","ja","ko","fr","de","es","ru"];
+  $("#langChips").innerHTML=chips.map(c=>{
+    const l=languages.find(x=>x.code===c);
+    return `<button class="chip" data-c="${c}">${l.native}</button>`;}).join("");
+  document.querySelectorAll("#langChips .chip").forEach(ch=>ch.onclick=()=>toggleTarget(ch.dataset.c));
+  tgt.onchange=()=>toggleTarget(tgt.value,true); syncChips();
+  const prov=$("#provider");
+  prov.innerHTML=providers.map((p,i)=>`<option value="${i}">${p.name}</option>`).join("");
+  prov.onchange=()=>{const p=providers[prov.value];
+    if(p.base_url)$("#baseUrl").value=p.base_url;
+    if(p.model)$("#model").value=p.model; saveApi();};
+  // 恢复本地保存的接口设置
+  const saved=JSON.parse(localStorage.getItem("dt-api")||"{}");
+  if(saved.baseUrl)$("#baseUrl").value=saved.baseUrl;
+  if(saved.model)$("#model").value=saved.model;
+  if(saved.apiKey)$("#apiKey").value=saved.apiKey;
+  if(!saved.baseUrl){prov.value="1";prov.onchange();}
+}
+let selectedTargets=new Set(["en"]);
+const MAX_TARGETS=5;
+function toggleTarget(code,fromSelect){
+  if(selectedTargets.has(code)){ if(!fromSelect) selectedTargets.delete(code); }
+  else{
+    if(selectedTargets.size>=MAX_TARGETS){alert("一档多译一次最多选 "+MAX_TARGETS+" 个目标语言");return;}
+    selectedTargets.add(code);
+  }
+  renderTgtTags(); syncChips();
+}
+function renderTgtTags(){
+  const box=$("#tgtTags"); if(!box)return;
+  box.innerHTML=[...selectedTargets].map(c=>{
+    const l=languages.find(x=>x.code===c);
+    return `<button class="chip on" data-c="${c}" title="点击移除">${l?l.native+" "+l.zh:c} ✕</button>`;}).join("")
+    || '<span class="hint">尚未选择目标语言</span>';
+  box.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>toggleTarget(ch.dataset.c));
+  const btn=$("#btnTranslate");
+  if(btn)btn.textContent=selectedTargets.size>1?`开始翻译（${selectedTargets.size} 个语言）`:"开始翻译";
+}
+function syncChips(){document.querySelectorAll("#langChips .chip").forEach(ch=>
+  ch.classList.toggle("on",selectedTargets.has(ch.dataset.c)));}
+$("#swapLang").onclick=()=>{
+  const s=$("#srcLang"),t=$("#tgtLang");
+  if(selectedTargets.size!==1)return alert("多选目标语言时不能互换，请先只保留一个目标语言");
+  const cur=[...selectedTargets][0];
+  if(s.value==="auto"){s.value=cur;selectedTargets=new Set(["zh-CN"]);}
+  else{const old=s.value;s.value=cur;selectedTargets=new Set([old]);}
+  t.value=[...selectedTargets][0];
+  renderTgtTags(); syncChips();
+};
+function saveApi(){localStorage.setItem("dt-api",JSON.stringify({
+  baseUrl:$("#baseUrl").value,model:$("#model").value,apiKey:$("#apiKey").value}));}
+["baseUrl","model","apiKey"].forEach(id=>$("#"+id).addEventListener("change",saveApi));
+$("#btnSysInfo").onclick=async()=>{
+  const box=$("#sysInfoResult"); box.textContent="检测中…";
+  try{
+    const d=await (await fetch("/api/system-info")).json();
+    let html=`你的电脑：内存 ${d.ram_gb??"?"}GB · ${d.cpu_count} 核 CPU。推荐本地模型 <b>${d.recommended_model}</b>（${d.model_size}，${d.model_note}）。`;
+    if(d.ollama.running){
+      html+= d.recommended_installed
+        ? ` Ollama 已运行且该模型已安装，点下面按钮直接填好。 <button class="chip on" id="btnUseOllama" type="button">使用 ${d.recommended_model}</button>`
+        : ` Ollama 已运行，但还没这个模型。在终端运行 <code>ollama pull ${d.recommended_model}</code> 下载后回来。`;
+    }else{
+      html+=` 还没检测到 Ollama：先到 ollama.com 下载安装，再在终端运行 <code>ollama pull ${d.recommended_model}</code>。不想装就填云端 API Key。`;
+    }
+    box.innerHTML=html;
+    const use=$("#btnUseOllama");
+    if(use)use.onclick=()=>{
+      $("#baseUrl").value="http://127.0.0.1:11434/v1";
+      $("#model").value=d.recommended_model;
+      $("#apiKey").value=""; saveApi();
+      box.innerHTML+=" 已填好，可以开始翻译了。";
+    };
+  }catch(e){ box.textContent="检测失败，请确认本地服务正在运行。"; }
+};
+
+/* 任务 */
+function fmtSize(n){if(!n&&n!==0)return"";
+  if(n<1024)return n+" B"; if(n<1048576)return (n/1024).toFixed(1)+" KB";
+  return (n/1048576).toFixed(2)+" MB";}
+const KIND={translate:["译","#4f6df5"],image2pdf:["图","#f08c00"],compress:["压","#2f9e44"]};
+const STATUS={processing:["处理中","p-processing"],done:["已完成","p-done"],failed:["失败","p-failed"]};
+
+function renderJobs(){
+  const box=$("#jobs"); const list=[...jobs.values()].reverse();
+  $("#jobCount").textContent=list.length?`共 ${list.length} 个`:"";
+  if(!list.length){box.innerHTML='<div class="card empty"><div class="art">🌍</div><p>还没有任务。上传一个文件，开始第一次处理吧。</p></div>';}
+  else box.innerHTML=list.map(j=>{
+    const [ch,color]=KIND[j.kind]||["文","#888"];
+    const [st,cls]=STATUS[j.status];
+    let meta=j.message||"";
+    if(j.status==="done"&&j.kind==="compress"&&j.saved_percent!==null)
+      meta=`${fmtSize(j.original_size)} → ${fmtSize(j.result_size)}，减小 ${j.saved_percent}% · ${j.message}`;
+    else if(j.status==="done")meta=`${j.message} · 结果 ${fmtSize(j.result_size)}`;
+    return `<div class="job">
+      <div class="icon" style="background:${color}">${ch}</div>
+      <div class="main"><div class="name">${j.filename}</div>
+        <div class="meta">${meta}</div>
+        ${j.status==="processing"?`<div class="bar"><i style="width:${j.progress||5}%"></i></div>`:""}
+      </div>
+      <span class="pill ${cls}">${st}</span>
+      ${j.status==="done"?`<button class="dl" onclick="location.href='/api/jobs/${j.id}/download'">下载</button>`:""}
+      <button class="del" onclick="delJob('${j.id}')">删除</button>
+    </div>`;}).join("");
+  const done=list.filter(j=>j.status==="done").length;
+  const sent=list.reduce((a,j)=>a+(j.sentence_count||0),0);
+  animateNum("#stDone",done); animateNum("#stSent",sent);
+}
+function animateNum(sel,to){
+  const el=$(sel),from=parseInt(el.textContent)||0; if(from===to)return;
+  const t0=performance.now();
+  (function tick(t){const k=Math.min(1,(t-t0)/500);
+    el.textContent=Math.round(from+(to-from)*k);
+    if(k<1)requestAnimationFrame(tick);})(t0);
+}
+async function delJob(id){await fetch("/api/jobs/"+id,{method:"DELETE"});jobs.delete(id);renderJobs();}
+async function poll(id){
+  const j=await (await fetch("/api/jobs/"+id)).json();
+  jobs.set(id,j); renderJobs();
+  if(j.status==="processing")setTimeout(()=>poll(id),1200);
+}
+async function submit(url,formData){
+  const r=await fetch(url,{method:"POST",body:formData});
+  const j=await r.json();
+  if(!r.ok){alert(j.detail||"提交失败");return null;}
+  jobs.set(j.id,j); renderJobs();
+  if(j.status==="processing")poll(j.id);
+  document.querySelector(".jobs-head").scrollIntoView({behavior:"smooth"});
+  return j;
+}
+
+/* 三个工具的提交 */
+$("#btnTranslate").onclick=async()=>{
+  if(!translateFile)return alert("请先选择要翻译的文件");
+  if(!$("#baseUrl").value||!$("#model").value){
+    $("#apiSettings").open=true; return alert("请先在「翻译接口设置」里填接口地址和模型名");}
+  if(!selectedTargets.size)return alert("请至少选择一个目标语言");
+  if($("#srcLang").value!=="auto"&&selectedTargets.has($("#srcLang").value))
+    return alert("目标语言里包含源语言，请移除后再开始");
+  saveApi();
+  for(const code of selectedTargets){
+    const fd=new FormData();
+    fd.append("file",translateFile);
+    fd.append("target_lang",code);
+    fd.append("source_lang",$("#srcLang").value);
+    fd.append("base_url",$("#baseUrl").value);
+    fd.append("api_key",$("#apiKey").value);
+    fd.append("model",$("#model").value);
+    await submit("/api/translate",fd);
+  }
+};
+$("#btnImage2pdf").onclick=async()=>{
+  if(!imageFiles.length)return alert("请先选择图片");
+  const totalBytes=imageFiles.reduce((a,f)=>a+f.size,0);
+  if(totalBytes>70*1024*1024)return alert("所有图片合计 "+fmtSize(totalBytes)+"，超过 70MB 上限");
+  const fd=new FormData();
+  imageFiles.forEach(f=>fd.append("files",f));
+  fd.append("page_size",pageSize);
+  const j=await submit("/api/image2pdf",fd);
+  if(j&&j.status==="done"){imageFiles=[];renderThumbs();}
+};
+$("#btnCompress").onclick=async()=>{
+  if(!compressFile)return alert("请先选择 PDF 文件");
+  const fd=new FormData();
+  fd.append("file",compressFile); fd.append("mode",compressMode);
+  await submit("/api/compress",fd);
+};
+
+loadMeta(); renderJobs();
+</script>
+</body>
+</html>

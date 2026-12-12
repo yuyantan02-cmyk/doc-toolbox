@@ -1,0 +1,1 @@
+{"id":"chatcmpl-AZAQYJQTRCF4UUY7SUVZFIKAFB","object":"chat.completion","created":1797046176,"model":"qwen2.5:0.5b","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"新版提高了电池寿命的20%。"},"finish_reason":"stop"}],"usage":{"prompt_tokens":45,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":10,"total_tokens":55}}

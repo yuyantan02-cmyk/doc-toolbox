@@ -1,0 +1,8 @@
+=== sample-en.docx
+Product Update Notice
+The new version improves battery life by 20 percent. It also fixes a charging bug reported last month.
+Please update your device before Friday. The update takes about ten minutes and keeps all your settings.
+=== evidence/sample-en-zh-CN.docx
+产品更新通知
+新版本提高了电池寿命的20%。还修复了上个月报告的充电问题。
+请在周五更新您的设备。更新大约需要十分钟，保持所有设置。

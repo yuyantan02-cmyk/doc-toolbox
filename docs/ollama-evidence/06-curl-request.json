@@ -1,0 +1,1 @@
+{"model":"qwen2.5:0.5b","temperature":0,"messages":[{"role":"system","content":"You are a professional translator. Translate the user text into Simplified Chinese. Output only the translation."},{"role":"user","content":"The new version improves battery life by 20 percent."}]}
