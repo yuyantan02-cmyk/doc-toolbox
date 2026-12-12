@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.log
+.DS_Store
+# 用户放进来的字体不入库（体积大）
+fonts/*.ttf
+fonts/*.otf
+fonts/*.ttc
+dist/
+build/
+*.egg-info/
+doc-toolbox-jobs/
+!docs/ollama-evidence/*.log
