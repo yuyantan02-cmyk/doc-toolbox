@@ -1,0 +1,51 @@
+name: 问题反馈 / Bug
+description: 工具出错、打不开、翻译或转换结果不对时用这个
+title: "[问题] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请不要上传含私人信息的原文件，也不要贴 API Key。截图请先遮住文件名和内容里的敏感信息。
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 你用的是哪种方式？
+      options:
+        - Windows 软件版（doc-toolbox.exe）
+        - Muse 空间版
+        - 本地 Ollama
+        - 自带 API Key
+        - Render 在线版
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: 哪个功能出问题？
+      options:
+        - 文档翻译
+        - 图片转 PDF
+        - PDF 压缩
+        - 扫描 PDF
+        - PDF 合并
+        - 打不开 / 启动失败
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: filetype
+    attributes:
+      label: 文件类型和大小（例如：PDF，12MB；不要传原文件）
+      placeholder: PDF，12MB
+  - type: textarea
+    id: happened
+    attributes:
+      label: 发生了什么？
+      description: 你点了什么、等了多久、页面或窗口显示什么。报错文字请原样贴出（遮住 Key 和私人内容）。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你原本期望的结果是什么？
