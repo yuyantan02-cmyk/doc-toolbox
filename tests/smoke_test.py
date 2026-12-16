@@ -4,7 +4,8 @@
   python tests/smoke_test.py
 
 覆盖：逐句翻译（DOCX/XLSX/PDF 回填）、图片转 PDF、无损压缩图片逐字节不变、
-      FastAPI 接口（meta / translate / image2pdf / compress / download）。
+      扫描 PDF 四滤镜叠加、PDF 合并页序、
+      FastAPI 接口（meta / translate / image2pdf / scan / merge / compress / download）。
 """
 import json
 import re
@@ -191,5 +192,66 @@ for _ in range(50):
 check("接口 /api/translate 完成", job["status"] == "done" and job["sentence_count"] > 0)
 dl = client.get(f"/api/jobs/{job['id']}/download")
 check("接口 下载译文", dl.status_code == 200 and len(dl.content) > 0)
+
+# ---------- 6. 扫描 PDF（四滤镜叠加）+ PDF 合并 ----------
+scan_img = TMP / "photo.jpg"
+photo = Image.new("RGB", (600, 800), (205, 205, 200))
+for y in range(120, 700, 60):
+    for x in range(60, 540):
+        for dy in range(14):
+            photo.putpixel((x, y + dy), (60, 60, 60))
+photo.save(scan_img, quality=92)
+scan_pdf = TMP / "scan.pdf"
+pdftools.scan_to_pdf([scan_img, scan_img], scan_pdf,
+                     filters=["contrast", "grayscale", "bw", "sharpen"], page_size="a4")
+check("扫描 PDF 四滤镜叠加生成 2 页", pymupdf.open(scan_pdf).page_count == 2)
+enhanced = TMP / "enhanced.png"
+pdftools.enhance_scan_image(scan_img, enhanced, ["contrast", "bw"])
+hist = Image.open(enhanced).convert("L").histogram()
+check("黑白强化后只有黑白两色", all(hist[i] == 0 for i in range(1, 255)))
+
+def text_pdf(path, text, pages=1):
+    d = pymupdf.open()
+    for i in range(pages):
+        pg = d.new_page(width=595, height=842)
+        pg.insert_text((72, 100), f"{text} page {i + 1}", fontsize=14)
+    d.save(path); d.close()
+
+pa, pb, pc = TMP / "m-a.pdf", TMP / "m-b.pdf", TMP / "m-c.pdf"
+text_pdf(pa, "Alpha", 2); text_pdf(pb, "Bravo", 1); text_pdf(pc, "Charlie", 3)
+merged = TMP / "merged.pdf"
+info = pdftools.merge_pdfs([pa, pb, pc], merged)
+mdoc = pymupdf.open(merged)
+check("PDF 合并总页数 2+1+3=6", info["page_count"] == 6 and mdoc.page_count == 6)
+check("PDF 合并页序正确",
+      "Alpha" in mdoc[0].get_text() and "Bravo" in mdoc[2].get_text()
+      and "Charlie" in mdoc[5].get_text())
+
+r = client.post(
+    "/api/scan",
+    files=[("files", ("photo.jpg", scan_img.read_bytes(), "image/jpeg"))],
+    data={"filters": "contrast,bw,sharpen", "page_size": "a4"},
+)
+job = r.json()
+check("接口 /api/scan 滤镜叠加完成", job["status"] == "done" and "黑白强化" in job["message"])
+dl = client.get(f"/api/jobs/{job['id']}/download")
+check("接口 下载扫描 PDF", dl.status_code == 200 and dl.content[:4] == b"%PDF")
+
+r = client.post("/api/scan",
+                files=[("files", ("photo.jpg", scan_img.read_bytes(), "image/jpeg"))],
+                data={"filters": "nope", "page_size": "a4"})
+check("接口 /api/scan 未知滤镜报错", r.status_code == 400)
+
+r = client.post(
+    "/api/merge",
+    files=[("files", ("m-a.pdf", pa.read_bytes(), "application/pdf")),
+           ("files", ("m-b.pdf", pb.read_bytes(), "application/pdf"))],
+)
+job = r.json()
+check("接口 /api/merge 完成", job["status"] == "done" and "共 3 页" in job["message"])
+
+r = client.post("/api/merge",
+                files=[("files", ("m-a.pdf", pa.read_bytes(), "application/pdf"))])
+check("接口 /api/merge 只传 1 个报错", r.status_code == 400 and "至少" in r.json()["detail"])
 
 print(f"\n全部 {len(PASS)} 项检查通过 ✅  测试文件在 {TMP}")

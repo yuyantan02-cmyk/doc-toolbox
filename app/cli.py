@@ -3,6 +3,8 @@
   python -m app.cli translate 合同.pdf --to en --base-url https://api.deepseek.com/v1 --api-key sk-xxx --model deepseek-chat
   python -m app.cli image2pdf 1.jpg 2.png -o 合并.pdf [--a4]
   python -m app.cli compress 大文件.pdf [--balanced]
+  python -m app.cli scan 照片1.jpg 照片2.jpg [--filters contrast,bw,sharpen] [--original]
+  python -m app.cli merge 1.pdf 2.pdf 3.pdf [-o 合并.pdf]
 
 翻译的接口参数也可通过环境变量提供：
   DOC_TOOLBOX_BASE_URL / DOC_TOOLBOX_API_KEY / DOC_TOOLBOX_MODEL
@@ -62,8 +64,34 @@ def cmd_compress(args):
     )
 
 
+def cmd_scan(args):
+    out = Path(args.out) if args.out else Path("scan.pdf")
+    filters = [x.strip() for x in args.filters.split(",") if x.strip()]
+    unknown = [x for x in filters if x not in pdftools.SCAN_FILTER_ORDER]
+    if unknown:
+        sys.exit(f"未知滤镜：{', '.join(unknown)}（可选 contrast/grayscale/bw/sharpen，可叠加）")
+    pdftools.scan_to_pdf(
+        args.files, out, filters=filters,
+        page_size="original" if args.original else "a4",
+    )
+    print(f"完成：{out}（{out.stat().st_size} 字节）")
+
+
+def cmd_merge(args):
+    if len(args.files) < 2:
+        sys.exit("PDF 合并至少需要两个 PDF 文件")
+    out = Path(args.out) if args.out else Path("merged.pdf")
+    try:
+        info = pdftools.merge_pdfs(args.files, out)
+    except ValueError as e:
+        sys.exit(str(e))
+    print(f"完成：{out}（合并 {info['file_count']} 个 PDF，共 {info['page_count']} 页）")
+
+
 def main():
-    ap = argparse.ArgumentParser(description="文档工具箱：翻译 / 图片转 PDF / PDF 压缩")
+    ap = argparse.ArgumentParser(
+        description="文档工具箱：翻译 / 图片转 PDF / 扫描 PDF / PDF 合并 / PDF 压缩"
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     t = sub.add_parser("translate", help="翻译 PDF/DOCX/XLSX（逐句严谨翻译）")
@@ -87,6 +115,19 @@ def main():
     c.add_argument("--balanced", action="store_true", help="均衡压缩（图片适度重编码）")
     c.add_argument("-o", "--out", default="")
     c.set_defaults(func=cmd_compress)
+
+    sc = sub.add_parser("scan", help="扫描 PDF：照片增强（滤镜可叠加）后合成 PDF")
+    sc.add_argument("files", nargs="+")
+    sc.add_argument("--filters", default="",
+                    help="逗号分隔，可叠加：contrast,grayscale,bw,sharpen")
+    sc.add_argument("--original", action="store_true", help="原图尺寸页面（默认 A4）")
+    sc.add_argument("-o", "--out", default="")
+    sc.set_defaults(func=cmd_scan)
+
+    m = sub.add_parser("merge", help="多个 PDF 按顺序合并成一个")
+    m.add_argument("files", nargs="+")
+    m.add_argument("-o", "--out", default="")
+    m.set_defaults(func=cmd_merge)
 
     args = ap.parse_args()
     args.func(args)

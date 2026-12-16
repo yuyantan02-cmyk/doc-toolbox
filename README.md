@@ -1,8 +1,8 @@
 # 文档工具箱 Doc Toolbox
 
-> A local-first document toolbox: rigorous sentence-by-sentence translation (PDF / Word / Excel, 100+ languages, one file to many languages), image-to-PDF, and lossless PDF compression. Files are processed on your own machine.
+> A local-first document toolbox: rigorous sentence-by-sentence translation (PDF / Word / Excel, 100+ languages, one file to many languages), image-to-PDF, scan-to-PDF with stackable enhancement filters, PDF merging, and lossless PDF compression. Files are processed on your own machine.
 
-一个本地运行的文档处理工具：**逐句严谨翻译**（PDF / Word / Excel，100+ 语言、一档多译）、**图片转 PDF**、**PDF 无损压缩**。
+一个本地运行的文档处理工具：**逐句严谨翻译**（PDF / Word / Excel，100+ 语言、一档多译）、**图片转 PDF**、**扫描 PDF**（四滤镜可叠加）、**PDF 合并**、**PDF 无损压缩**。
 文件只在本机处理，不上传到任何服务器（翻译时原文句子发送到你自己配置的大模型接口）。
 
 ## 功能
@@ -19,6 +19,16 @@
 - 图片**原样嵌入、不重新压缩**，画质零损失
 - 页面尺寸可选原图尺寸或 A4 适配；最多 50 张，全部图片合计不超过 70MB
 
+### 📷 扫描 PDF
+- 文档照片多图上传、缩略图预览、排序，每张一页合成扫描 PDF
+- 四个增强滤镜**可任意叠加多选**（对比增强 / 灰度提升 / 黑白强化 / 边缘锐化），
+  按固定顺序依次生效，界面实时预览就是最终效果
+- 页面尺寸可选 A4 适配或原图尺寸；最多 50 张，全部照片合计不超过 70MB
+
+### 🧩 PDF 合并
+- 2–20 个 PDF 按列表顺序合并成一个，箭头调整顺序，页面内容原样保留
+- 全部文件合计不超过 70MB；加密或损坏的文件会明确报出文件名
+
 ### 🗜️ PDF 压缩
 - 单文件上限 70MB
 - **无损压缩**（默认）：不降低图片分辨率、不有损重编码，图片逐字节不变，绝不变马赛克；
@@ -28,7 +38,7 @@
 
 ## 三种用法
 
-翻译需要一个大模型「大脑」，图片转 PDF 和 PDF 压缩不需要、永远免费。三种用法区别只在翻译的大脑从哪来：
+翻译需要一个大模型「大脑」，图片转 PDF、扫描 PDF、PDF 合并和 PDF 压缩不需要、永远免费。三种用法区别只在翻译的大脑从哪来：
 
 | | ① Muse 内部署 | ② 本地 Ollama | ③ 自带 API Key |
 |---|---|---|---|
@@ -96,11 +106,17 @@ python -m app.cli image2pdf 1.jpg 2.png -o 合并.pdf        # 加 --a4 为 A4 �
 
 # PDF 压缩（默认无损，--balanced 为均衡）
 python -m app.cli compress 大文件.pdf
+
+# 扫描 PDF（滤镜可叠加：contrast,grayscale,bw,sharpen；默认 A4，--original 为原图尺寸）
+python -m app.cli scan 照片1.jpg 照片2.jpg --filters contrast,bw,sharpen
+
+# PDF 合并（按顺序）
+python -m app.cli merge 1.pdf 2.pdf 3.pdf -o 合并.pdf
 ```
 
 ## 限制说明
 
-- 文档翻译、PDF 压缩：单文件上限 70MB；图片转 PDF：最多 50 张、全部合计不超过 70MB
+- 文档翻译、PDF 压缩：单文件上限 70MB；图片转 PDF / 扫描 PDF：最多 50 张、全部合计不超过 70MB；PDF 合并：2–20 个、全部合计不超过 70MB
 - 一档多译一次最多 5 个目标语言
 - 扫描版 PDF（纯图片、无文字层）暂不支持翻译，需要先 OCR
 - PDF 译文为阿拉伯语 / 希伯来语（RTL）、泰语、印地语等文字时，版式支持有限，建议译成 Word 再处理
@@ -109,7 +125,7 @@ python -m app.cli compress 大文件.pdf
 
 ## 隐私说明
 
-- 文件只在本机处理：图片转 PDF、PDF 压缩全程离线；翻译时只有原文句子发送到**你自己配置**的大模型接口（云端服务商或本地 Ollama）
+- 文件只在本机处理：图片转 PDF、扫描 PDF、PDF 合并、PDF 压缩全程离线；翻译时只有原文句子发送到**你自己配置**的大模型接口（云端服务商或本地 Ollama）
 - API Key 只保存在你的浏览器（localStorage）里，经本机后端转发给服务商，不落盘、不经过作者的任何服务器
 - 本项目不收集账号、统计或遥测数据
 
@@ -135,7 +151,7 @@ doc-toolbox/
 │   ├── main.py          # FastAPI 后端（任务接口、电脑检测）
 │   ├── engine.py        # 文档提取 / 译文回填引擎
 │   ├── translator.py    # 逐句翻译（OpenAI 兼容接口）
-│   ├── pdftools.py      # 图片转 PDF / PDF 压缩
+│   ├── pdftools.py      # 图片转 PDF / 扫描增强 / PDF 合并 / PDF 压缩
 │   └── cli.py           # 命令行
 ├── static/index.html    # 前端界面（无外部依赖，离线可用）
 ├── docs/                # Ollama / API Key / Render 说明
@@ -149,7 +165,7 @@ doc-toolbox/
 python tests/smoke_test.py
 ```
 
-用本地模拟的 OpenAI 兼容接口跑通翻译全流程，并验证无损压缩后图片逐字节不变。
+用本地模拟的 OpenAI 兼容接口跑通翻译全流程，并验证无损压缩后图片逐字节不变、扫描四滤镜叠加、PDF 合并页序（共 24 项检查）。
 
 ## 协议
 

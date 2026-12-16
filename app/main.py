@@ -1,4 +1,4 @@
-"""文档工具箱后端：文档翻译 / 图片转 PDF / PDF 压缩。
+"""文档工具箱后端：文档翻译 / 图片转 PDF / 扫描 PDF / PDF 合并 / PDF 压缩。
 
 本地运行，文件只在本机处理；翻译时原文句子发送到你自己配置的
 大模型接口（API Key 只经本机后端转发，不落盘存储）。
@@ -24,8 +24,10 @@ WORK_DIR.mkdir(parents=True, exist_ok=True)
 MAX_UPLOAD = 70 * 1024 * 1024  # 图片全部合计上限 70MB（单张亦不超过此数）
 MAX_TRANSLATE_UPLOAD = 70 * 1024 * 1024  # 文档翻译单文件上限 70MB
 MAX_COMPRESS_UPLOAD = 70 * 1024 * 1024  # PDF 压缩单文件上限 70MB
+MAX_SCAN_UPLOAD = 70 * 1024 * 1024  # 扫描 PDF 全部照片合计上限 70MB
+MAX_MERGE_UPLOAD = 70 * 1024 * 1024  # PDF 合并全部文件合计上限 70MB
 
-app = FastAPI(title="文档工具箱", version="1.0.0")
+app = FastAPI(title="文档工具箱", version="1.1.0")
 
 # 内存任务表：{job_id: {...}}（本地单机工具，重启即清空）
 JOBS = {}
@@ -282,6 +284,119 @@ def compress(file: UploadFile = File(...), mode: str = Form("lossless")):
             result_size=info["result_size"],
             saved_percent=info["saved_percent"],
         )
+    except Exception as e:
+        job.update(status="failed", message=str(e))
+    return _public(job)
+
+
+@app.post("/api/scan")
+def scan(
+    files: list[UploadFile] = File(...),
+    filters: str = Form(""),
+    page_size: str = Form("a4"),
+):
+    """扫描 PDF：多张照片先做可叠加的增强滤镜，再合成一个 PDF。
+
+    filters 为逗号分隔的滤镜名（contrast/grayscale/bw/sharpen），
+    可任意叠加，按固定顺序依次生效；为空则原图合成。
+    """
+    if not files:
+        raise HTTPException(400, "请至少上传一张照片")
+    if len(files) > 50:
+        raise HTTPException(400, "扫描 PDF 一次最多 50 张照片")
+    for f in files:
+        ext = Path(f.filename or "").suffix.lower()
+        if ext not in pdftools.IMAGE_EXTS:
+            raise HTTPException(400, f"不支持的图片格式：{f.filename}（支持 JPG/PNG/WebP/GIF/BMP）")
+    selected = [x.strip() for x in filters.split(",") if x.strip()]
+    unknown = [x for x in selected if x not in pdftools.SCAN_FILTER_ORDER]
+    if unknown:
+        raise HTTPException(400, f"未知滤镜：{', '.join(unknown)}")
+    if page_size not in ("a4", "original"):
+        raise HTTPException(400, "页面尺寸只能是 a4 或 original")
+    job = _new_job("scan", f"{len(files)} 张照片")
+    job_dir = WORK_DIR / job["id"]
+    job_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        paths = []
+        total = 0
+        for i, f in enumerate(files):
+            p = _save_upload(f, job_dir)
+            ordered = job_dir / f"{i:03d}-{p.name}"
+            p.rename(ordered)
+            paths.append(ordered)
+            total += ordered.stat().st_size
+            if total > MAX_SCAN_UPLOAD:
+                raise HTTPException(413, "所有照片合计超过 70MB 上限")
+        job["original_size"] = total
+        result_name = "scan.pdf" if len(files) > 1 else f"{Path(files[0].filename).stem}-scan.pdf"
+        out = job_dir / result_name
+        pdftools.scan_to_pdf(paths, out, filters=selected, page_size=page_size)
+        names = {
+            "contrast": "对比增强", "grayscale": "灰度提升",
+            "bw": "黑白强化", "sharpen": "边缘锐化",
+        }
+        applied = " → ".join(names[x] for x in pdftools.SCAN_FILTER_ORDER if x in selected)
+        job.update(
+            status="done",
+            progress=100,
+            message=f"已生成 {len(files)} 页扫描 PDF" + (f"（{applied}）" if applied else "（原图）"),
+            result_name=result_name,
+            result_path=str(out),
+            result_size=out.stat().st_size,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        job.update(status="failed", message=str(e))
+    return _public(job)
+
+
+@app.post("/api/merge")
+def merge(files: list[UploadFile] = File(...)):
+    """PDF 合并：2–20 个 PDF 按上传顺序合并成一个，页面原样保留。"""
+    if len(files) < 2:
+        raise HTTPException(400, "PDF 合并至少需要两个 PDF 文件")
+    if len(files) > 20:
+        raise HTTPException(400, "PDF 合并一次最多 20 个文件")
+    for f in files:
+        if Path(f.filename or "").suffix.lower() != ".pdf":
+            raise HTTPException(400, f"只能合并 PDF 文件：{f.filename}")
+    job = _new_job("merge", f"{len(files)} 个 PDF")
+    job_dir = WORK_DIR / job["id"]
+    job_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        paths = []
+        total = 0
+        for i, f in enumerate(files):
+            p = _save_upload(f, job_dir)
+            ordered = job_dir / f"{i:03d}-{p.name}"
+            p.rename(ordered)
+            paths.append(ordered)
+            total += ordered.stat().st_size
+            if total > MAX_MERGE_UPLOAD:
+                raise HTTPException(413, "所有 PDF 合计超过 70MB 上限")
+        job["original_size"] = total
+        result_name = "merged.pdf"
+        out = job_dir / result_name
+        # 报错消息里的文件名带序号前缀，去掉再给用户看
+        try:
+            info = pdftools.merge_pdfs(paths, out)
+        except ValueError as e:
+            msg = str(e)
+            for i, p in enumerate(paths):
+                msg = msg.replace(p.name, files[i].filename or p.name)
+            raise ValueError(msg) from e
+        job.update(
+            status="done",
+            progress=100,
+            message=f"已合并 {info['file_count']} 个 PDF，共 {info['page_count']} 页",
+            result_name=result_name,
+            result_path=str(out),
+            result_size=out.stat().st_size,
+        )
+    except HTTPException:
+        raise
     except Exception as e:
         job.update(status="failed", message=str(e))
     return _public(job)

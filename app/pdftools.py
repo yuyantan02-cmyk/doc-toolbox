@@ -85,3 +85,124 @@ def compress_pdf(src, out, mode: str = "lossless") -> dict:
         "result_size": result_size,
         "saved_percent": saved,
     }
+
+
+# 扫描增强四滤镜（可叠加，固定顺序依次应用；参数与文档工具箱界面
+# 实时预览 client/src/scanFilters.ts 完全一致，预览即最终效果）：
+#   contrast  对比增强：色阶拉伸（黑点 30 / 白点 210），去灰底、字更黑
+#   grayscale 灰度提升：转灰度（0.299/0.587/0.114）后 ×1.12+8 提亮
+#   bw        黑白强化：Otsu 自适应阈值（钳制 100–210）二值化
+#   sharpen   边缘锐化：3×3 锐化卷积（强度 0.7）
+SCAN_FILTER_ORDER = ("contrast", "grayscale", "bw", "sharpen")
+
+
+def enhance_scan_image(src, out, filters) -> Path:
+    """对单张照片依次应用已选滤镜（叠加），保存为增强图。"""
+    import numpy as np
+    from PIL import Image, ImageOps
+
+    selected = [f for f in SCAN_FILTER_ORDER if f in (filters or [])]
+    img = Image.open(src)
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    arr = np.asarray(img).astype(np.float32)
+
+    for name in selected:
+        if name == "contrast":
+            arr = np.clip((arr - 30.0) * (255.0 / (210.0 - 30.0)), 0, 255)
+        elif name == "grayscale":
+            gray = arr @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+            gray = np.clip(gray * 1.12 + 8.0, 0, 255)
+            arr = np.stack([gray] * 3, axis=-1)
+        elif name == "bw":
+            gray = arr @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+            hist = np.bincount(
+                np.clip(np.round(gray), 0, 255).astype(np.int64).ravel(),
+                minlength=256,
+            ).astype(np.float64)
+            total = hist.sum()
+            levels = np.arange(256, dtype=np.float64)
+            weight_bg = np.cumsum(hist)
+            weight_fg = total - weight_bg
+            sum_total = (levels * hist).sum()
+            sum_bg = np.cumsum(levels * hist)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                mean_bg = np.where(weight_bg > 0, sum_bg / np.maximum(weight_bg, 1), 0)
+                mean_fg = np.where(
+                    weight_fg > 0, (sum_total - sum_bg) / np.maximum(weight_fg, 1), 0
+                )
+                between = weight_bg * weight_fg * (mean_bg - mean_fg) ** 2
+            between[(weight_bg == 0) | (weight_fg == 0)] = 0
+            threshold = float(np.clip(int(np.argmax(between)), 100, 210))
+            v = np.where(gray > threshold, 255.0, 0.0)
+            arr = np.stack([v] * 3, axis=-1)
+        elif name == "sharpen":
+            strength = 0.7
+            padded = np.pad(arr, ((1, 1), (1, 1), (0, 0)), mode="edge")
+            neighbours = (
+                padded[:-2, 1:-1]
+                + padded[2:, 1:-1]
+                + padded[1:-1, :-2]
+                + padded[1:-1, 2:]
+            )
+            arr = np.clip(arr * (1 + 4 * strength) - strength * neighbours, 0, 255)
+
+    out = Path(out)
+    result = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
+    if out.suffix.lower() in (".jpg", ".jpeg"):
+        result.save(out, quality=92)
+    else:
+        result.save(out)
+    return out
+
+
+def scan_to_pdf(image_paths, out, filters=None, page_size: str = "a4") -> Path:
+    """多张照片先扫描增强（滤镜可叠加），再合成一个 PDF，每张一页。
+
+    filters 为空时不做增强、原图合成。黑白强化后存 PNG 保笔画锐利，
+    其余存 JPEG 质量 92。
+    """
+    import tempfile
+
+    filters = list(filters or [])
+    ext = ".png" if "bw" in filters else ".jpg"
+    with tempfile.TemporaryDirectory() as tmp:
+        enhanced = []
+        for i, img_path in enumerate(image_paths):
+            if filters:
+                target = Path(tmp) / f"scan-{i:03d}{ext}"
+                enhance_scan_image(img_path, target, filters)
+                enhanced.append(target)
+            else:
+                enhanced.append(Path(img_path))
+        return images_to_pdf(enhanced, out, page_size=page_size)
+
+
+def merge_pdfs(pdf_paths, out) -> dict:
+    """多个 PDF 按给定顺序合并成一个，页面内容原样保留。
+
+    返回 {file_count, page_count}。某个文件加密/损坏时抛 ValueError，
+    消息里带文件名，方便上层如实告诉用户卡在哪个文件。
+    """
+    import pymupdf
+
+    doc = pymupdf.open()
+    page_count = 0
+    for pdf_path in pdf_paths:
+        try:
+            src = pymupdf.open(pdf_path)
+        except Exception as exc:
+            doc.close()
+            raise ValueError(f"「{Path(pdf_path).name}」打不开，可能已损坏：{exc}") from exc
+        if src.needs_pass:
+            src.close()
+            doc.close()
+            raise ValueError(
+                f"「{Path(pdf_path).name}」有密码保护，无法合并，请去除密码后重试"
+            )
+        doc.insert_pdf(src)
+        page_count += src.page_count
+        src.close()
+    out = Path(out)
+    doc.save(out, garbage=4, deflate=True)
+    doc.close()
+    return {"file_count": len(pdf_paths), "page_count": page_count}

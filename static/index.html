@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>文档工具箱 · 翻译 / 图片转 PDF / PDF 压缩</title>
+<title>文档工具箱 · 翻译 / 图片转 PDF / 扫描 PDF / PDF 合并 / PDF 压缩</title>
 <style>
 :root{
   --bg:#f4f6fb; --card:#ffffff; --text:#1a2233; --muted:#66738c; --border:#e3e8f2;
@@ -44,9 +44,9 @@ header p{margin-top:10px;opacity:.92;font-size:15px;position:relative}
 .step-arrow{color:var(--muted)}
 
 /* ---------- 工具切换 ---------- */
-.tabs{display:flex;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:16px;
+.tabs{display:flex;flex-wrap:wrap;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:16px;
   padding:6px;margin:20px 0;box-shadow:var(--shadow)}
-.tab{flex:1;border:none;background:transparent;color:var(--muted);font-size:15px;font-weight:600;
+.tab{flex:1 1 140px;border:none;background:transparent;color:var(--muted);font-size:15px;font-weight:600;
   padding:12px 6px;border-radius:12px;cursor:pointer;transition:.25s}
 .tab.active{background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;
   box-shadow:0 6px 18px rgba(79,109,245,.35)}
@@ -111,6 +111,26 @@ details.settings summary{cursor:pointer;font-weight:700;font-size:14px}
 .rcard p{color:var(--muted);font-size:13px;margin-top:5px;line-height:1.6}
 .tag{font-size:11px;font-weight:700;color:#fff;background:var(--ok);border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
 
+/* ---------- 扫描滤镜 / 合并列表 ---------- */
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.fcard{border:2px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:.2s;background:var(--card);text-align:left;color:var(--text)}
+.fcard b{font-size:15px;display:block}
+.fcard span{color:var(--muted);font-size:12px;line-height:1.6;display:block;margin-top:4px}
+.fcard .tick{float:right;width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:grid;place-items:center;font-size:12px;color:transparent}
+.fcard.on{border-color:transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,#f59e0b,#ec4899,#8b5cf6) border-box}
+.fcard.on .tick{background:linear-gradient(120deg,#f59e0b,#ec4899);border-color:transparent;color:#fff}
+.preview{margin-top:16px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg);text-align:center}
+.preview canvas{max-width:100%;max-height:520px;display:block;margin:0 auto}
+.preview .cap{padding:8px 12px;color:var(--muted);font-size:13px;border-top:1px solid var(--border)}
+.thumb.sel{outline:3px solid var(--accent2);outline-offset:-3px}
+.mlist{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--card)}
+.mrow .no{background:#e03131;color:#fff;font-size:11px;font-weight:700;border-radius:7px;padding:2px 7px;flex:none}
+.mrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600}
+.mrow .sz{color:var(--muted);font-size:12px;flex:none}
+.mrow button{width:28px;height:28px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;flex:none}
+.mrow button:hover{color:var(--accent);border-color:var(--accent)}
+
 /* ---------- 任务列表 ---------- */
 .jobs-head{display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px}
 .jobs-head h2{font-size:18px}
@@ -149,7 +169,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
   <div class="glyphs" id="glyphs"></div>
   <button id="themeBtn">🌙 深色</button>
   <h1>文档工具箱</h1>
-  <p>逐句严谨翻译 · 图片转 PDF · PDF 无损压缩 —— 文件只在本机处理</p>
+  <p>逐句严谨翻译 · 图片转 PDF · 扫描 PDF · PDF 合并 · PDF 无损压缩 —— 文件只在本机处理</p>
   <div class="stats">
     <div class="stat"><b id="stDone">0</b><span>已完成任务</span></div>
     <div class="stat"><b id="stSent">0</b><span>累计翻译句数</span></div>
@@ -167,6 +187,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
   <div class="tabs">
     <button class="tab active" data-tab="translate">🌐 文档翻译</button>
     <button class="tab" data-tab="image2pdf">🖼️ 图片转 PDF</button>
+    <button class="tab" data-tab="scan">📷 扫描 PDF</button>
+    <button class="tab" data-tab="merge">🧩 PDF 合并</button>
     <button class="tab" data-tab="compress">🗜️ PDF 压缩</button>
   </div>
 
@@ -227,6 +249,51 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
     </div>
   </section>
 
+  <!-- 扫描 PDF -->
+  <section class="panel" id="panel-scan">
+    <div class="card">
+      <h2>照片扫描成 PDF，滤镜可叠加</h2>
+      <p class="hint">拍下文档照片，选增强滤镜——四个可任意叠加多选，按固定顺序依次生效，下方实时预览就是最终效果。点缩略图切换预览页，箭头调整页序。</p>
+      <div class="drop" id="dropScan" style="margin-top:16px">
+        <div class="big">📷</div><p>拖拽照片到这里，或点击多选（最多 50 张，合计不超过 70MB）</p>
+        <div class="badges"><span class="badge b-img">JPG</span><span class="badge b-img">PNG</span><span class="badge b-img">WebP</span><span class="badge b-img">GIF</span><span class="badge b-img">BMP</span></div>
+      </div>
+      <input type="file" id="inputScan" accept="image/*" multiple hidden>
+      <div class="thumbs" id="scanThumbs"></div>
+      <div class="filters" id="scanFilters">
+        <button class="fcard" data-f="contrast" type="button"><span class="tick">✓</span><b>对比增强</b><span>去灰底，字更黑</span></button>
+        <button class="fcard" data-f="grayscale" type="button"><span class="tick">✓</span><b>灰度提升</b><span>转灰度并提亮</span></button>
+        <button class="fcard" data-f="bw" type="button"><span class="tick">✓</span><b>黑白强化</b><span>纯黑白，像复印机</span></button>
+        <button class="fcard" data-f="sharpen" type="button"><span class="tick">✓</span><b>边缘锐化</b><span>笔画边缘更利落</span></button>
+      </div>
+      <p class="hint" id="scanApplied" style="margin-top:10px">未选滤镜，原图合成</p>
+      <div class="preview" id="scanPreview" hidden>
+        <canvas id="scanCanvas"></canvas>
+        <div class="cap" id="scanCap"></div>
+      </div>
+      <div class="radio-cards" id="scanSizeCards">
+        <div class="rcard on" data-v="a4"><b>A4 适配</b><span class="tag">推荐</span><p>A4 页面，照片等比缩放居中，适合打印存档。</p></div>
+        <div class="rcard" data-v="original"><b>原图尺寸</b><p>页面与照片同尺寸，比例完全一致。</p></div>
+      </div>
+      <button class="btn" id="btnScan">生成扫描 PDF</button>
+    </div>
+  </section>
+
+  <!-- PDF 合并 -->
+  <section class="panel" id="panel-merge">
+    <div class="card">
+      <h2>多个 PDF 合并成一个</h2>
+      <p class="hint">按列表顺序合并，页面内容原样保留。用箭头调整顺序，加密或损坏的文件会明确报出文件名。</p>
+      <div class="drop" id="dropMerge" style="margin-top:16px">
+        <div class="big">🧩</div><p>拖拽 PDF 到这里，或点击多选（2–20 个，合计不超过 70MB）</p>
+        <div class="badges"><span class="badge b-pdf">PDF</span></div>
+      </div>
+      <input type="file" id="inputMerge" accept=".pdf" multiple hidden>
+      <div class="mlist" id="mergeList"></div>
+      <button class="btn" id="btnMerge">合并为一个 PDF</button>
+    </div>
+  </section>
+
   <!-- PDF 压缩 -->
   <section class="panel" id="panel-compress">
     <div class="card">
@@ -259,10 +326,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
 
 <script>
 const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const jobs = new Map();
 let languages = [], providers = [];
 let translateFile = null, compressFile = null, imageFiles = [];
-let pageSize = "original", compressMode = "lossless";
+let pageSize = "original", compressMode = "lossless", scanSize = "a4";
+let scanFiles = [], mergeFiles = [], scanSel = 0;
+const scanFilters = new Set();
+const FILTER_ORDER = ["contrast","grayscale","bw","sharpen"];
+const FILTER_NAMES = {contrast:"对比增强",grayscale:"灰度提升",bw:"黑白强化",sharpen:"边缘锐化"};
 
 /* 头部字形装饰 */
 (() => {
@@ -309,6 +381,12 @@ bindDrop("#dropCompress","#inputCompress",fs=>{
 bindDrop("#dropImages","#inputImages",fs=>{
   imageFiles.push(...fs.filter(f=>f.type.startsWith("image/"))); renderThumbs();
 });
+bindDrop("#dropScan","#inputScan",fs=>{
+  scanFiles.push(...fs.filter(f=>f.type.startsWith("image/"))); renderScan();
+});
+bindDrop("#dropMerge","#inputMerge",fs=>{
+  mergeFiles.push(...fs.filter(f=>/\.pdf$/i.test(f.name))); renderMerge();
+});
 
 /* 图片缩略图与排序 */
 function renderThumbs(){
@@ -317,7 +395,7 @@ function renderThumbs(){
     const d=document.createElement("div"); d.className="thumb";
     d.innerHTML=`<span class="no">${i+1}</span><img src="${URL.createObjectURL(f)}">
       <div class="ops"><button data-a="l">←</button><button data-a="r">→</button><button data-a="x">✕</button></div>
-      <div class="nm">${f.name}</div>`;
+      <div class="nm">${esc(f.name)}</div>`;
     d.querySelectorAll("button").forEach(b=>b.onclick=()=>{
       const a=b.dataset.a;
       if(a==="x")imageFiles.splice(i,1);
@@ -334,6 +412,136 @@ function bindCards(id,set){document.querySelectorAll(id+" .rcard").forEach(c=>c.
   document.querySelectorAll(id+" .rcard").forEach(x=>x.classList.toggle("on",x===c)); set(c.dataset.v);});}
 bindCards("#pageSizeCards",v=>pageSize=v);
 bindCards("#modeCards",v=>compressMode=v);
+bindCards("#scanSizeCards",v=>scanSize=v);
+
+
+/* 扫描 PDF：缩略图 / 滤镜叠加 / 实时预览（算法与后端一致） */
+function renderScan(){
+  const box=$("#scanThumbs"); box.innerHTML="";
+  if(scanSel>=scanFiles.length)scanSel=Math.max(0,scanFiles.length-1);
+  scanFiles.forEach((f,i)=>{
+    const d=document.createElement("div"); d.className="thumb"+(i===scanSel?" sel":"");
+    d.innerHTML=`<span class="no">${i+1}</span><img src="${URL.createObjectURL(f)}">
+      <div class="ops"><button data-a="l">←</button><button data-a="r">→</button><button data-a="x">✕</button></div>
+      <div class="nm">${esc(f.name)}</div>`;
+    d.onclick=()=>{scanSel=i;renderScan();};
+    d.querySelectorAll("button").forEach(b=>b.onclick=e=>{
+      e.stopPropagation(); const a=b.dataset.a;
+      if(a==="x")scanFiles.splice(i,1);
+      if(a==="l"&&i>0){[scanFiles[i-1],scanFiles[i]]=[scanFiles[i],scanFiles[i-1]];scanSel=i-1;}
+      if(a==="r"&&i<scanFiles.length-1){[scanFiles[i+1],scanFiles[i]]=[scanFiles[i],scanFiles[i+1]];scanSel=i+1;}
+      renderScan();
+    });
+    box.appendChild(d);
+  });
+  updateScanPreview();
+}
+document.querySelectorAll("#scanFilters .fcard").forEach(c=>c.onclick=()=>{
+  const f=c.dataset.f;
+  scanFilters.has(f)?scanFilters.delete(f):scanFilters.add(f);
+  c.classList.toggle("on",scanFilters.has(f));
+  const applied=FILTER_ORDER.filter(x=>scanFilters.has(x));
+  $("#scanApplied").textContent=applied.length
+    ?"已叠加："+applied.map(x=>FILTER_NAMES[x]).join(" → ")+"（按此顺序生效）"
+    :"未选滤镜，原图合成";
+  updateScanPreview();
+});
+function applyFilters(ctx,w,h){
+  const img=ctx.getImageData(0,0,w,h), d=img.data;
+  for(const name of FILTER_ORDER){
+    if(!scanFilters.has(name))continue;
+    if(name==="contrast"){
+      for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)
+        d[i+c]=Math.max(0,Math.min(255,(d[i+c]-30)*255/180));
+    }else if(name==="grayscale"){
+      for(let i=0;i<d.length;i+=4){
+        const g=Math.max(0,Math.min(255,(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])*1.12+8));
+        d[i]=d[i+1]=d[i+2]=g;
+      }
+    }else if(name==="bw"){
+      const hist=new Float64Array(256);
+      for(let i=0;i<d.length;i+=4)
+        hist[Math.round(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])]++;
+      const total=w*h; let sum=0; for(let t=0;t<256;t++)sum+=t*hist[t];
+      let sumBg=0,wBg=0,best=-1,thr=150;
+      for(let t=0;t<256;t++){
+        wBg+=hist[t]; if(!wBg)continue;
+        const wFg=total-wBg; if(!wFg)break;
+        sumBg+=t*hist[t];
+        const mBg=sumBg/wBg,mFg=(sum-sumBg)/wFg;
+        const between=wBg*wFg*(mBg-mFg)*(mBg-mFg);
+        if(between>best){best=between;thr=t;}
+      }
+      thr=Math.max(100,Math.min(210,thr));
+      for(let i=0;i<d.length;i+=4){
+        const v=(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])>thr?255:0;
+        d[i]=d[i+1]=d[i+2]=v;
+      }
+    }else if(name==="sharpen"){
+      const src=new Uint8ClampedArray(d), s=0.7;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=(y*w+x)*4;
+        const up=(Math.max(0,y-1)*w+x)*4, dn=(Math.min(h-1,y+1)*w+x)*4;
+        const lf=(y*w+Math.max(0,x-1))*4, rt=(y*w+Math.min(w-1,x+1))*4;
+        for(let c=0;c<3;c++)
+          d[i+c]=src[i+c]*(1+4*s)-s*(src[up+c]+src[dn+c]+src[lf+c]+src[rt+c]);
+      }
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+function updateScanPreview(){
+  const wrap=$("#scanPreview");
+  if(!scanFiles.length){wrap.hidden=true;return;}
+  const f=scanFiles[scanSel], url=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{
+    const scale=Math.min(1,900/im.naturalWidth);
+    const cv=$("#scanCanvas");
+    cv.width=Math.round(im.naturalWidth*scale); cv.height=Math.round(im.naturalHeight*scale);
+    const ctx=cv.getContext("2d");
+    ctx.drawImage(im,0,0,cv.width,cv.height);
+    if(scanFilters.size)applyFilters(ctx,cv.width,cv.height);
+    $("#scanCap").textContent=`预览第 ${scanSel+1} / ${scanFiles.length} 页 · ${f.name}`;
+    wrap.hidden=false; URL.revokeObjectURL(url);
+  };
+  im.src=url;
+}
+
+/* PDF 合并列表 */
+function renderMerge(){
+  const box=$("#mergeList"); box.innerHTML="";
+  mergeFiles.forEach((f,i)=>{
+    const d=document.createElement("div"); d.className="mrow";
+    d.innerHTML=`<span class="no">${i+1}</span><span class="nm">${esc(f.name)}</span>
+      <span class="sz">${fmtSize(f.size)}</span>
+      <button data-a="l" title="上移">↑</button><button data-a="r" title="下移">↓</button><button data-a="x" title="移除">✕</button>`;
+    d.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      const a=b.dataset.a;
+      if(a==="x")mergeFiles.splice(i,1);
+      if(a==="l"&&i>0)[mergeFiles[i-1],mergeFiles[i]]=[mergeFiles[i],mergeFiles[i-1]];
+      if(a==="r"&&i<mergeFiles.length-1)[mergeFiles[i+1],mergeFiles[i]]=[mergeFiles[i],mergeFiles[i+1]];
+      renderMerge();
+    });
+    box.appendChild(d);
+  });
+}
+
+/* Cmd+V / Ctrl+V 粘贴文件到当前工具 */
+document.addEventListener("paste",e=>{
+  const t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"))return;
+  const fs=[...(e.clipboardData?.files||[])];
+  if(!fs.length)return;
+  e.preventDefault();
+  const tab=document.querySelector(".tab.active")?.dataset.tab;
+  if(tab==="translate"){translateFile=fs[0];
+    $("#fileTranslate").textContent="📎 "+translateFile.name+"（"+fmtSize(translateFile.size)+"）";}
+  else if(tab==="image2pdf"){imageFiles.push(...fs.filter(f=>f.type.startsWith("image/")));renderThumbs();}
+  else if(tab==="scan"){scanFiles.push(...fs.filter(f=>f.type.startsWith("image/")));renderScan();}
+  else if(tab==="merge"){mergeFiles.push(...fs.filter(f=>/\.pdf$/i.test(f.name)));renderMerge();}
+  else if(tab==="compress"){compressFile=fs[0];
+    $("#fileCompress").textContent="📎 "+compressFile.name+"（"+fmtSize(compressFile.size)+"）";}
+});
 
 /* 语言与服务商 */
 async function loadMeta(){
@@ -426,7 +634,7 @@ $("#btnSysInfo").onclick=async()=>{
 function fmtSize(n){if(!n&&n!==0)return"";
   if(n<1024)return n+" B"; if(n<1048576)return (n/1024).toFixed(1)+" KB";
   return (n/1048576).toFixed(2)+" MB";}
-const KIND={translate:["译","#4f6df5"],image2pdf:["图","#f08c00"],compress:["压","#2f9e44"]};
+const KIND={translate:["译","#4f6df5"],image2pdf:["图","#f08c00"],scan:["扫","#ec4899"],merge:["合","#e03131"],compress:["压","#2f9e44"]};
 const STATUS={processing:["处理中","p-processing"],done:["已完成","p-done"],failed:["失败","p-failed"]};
 
 function renderJobs(){
@@ -442,7 +650,7 @@ function renderJobs(){
     else if(j.status==="done")meta=`${j.message} · 结果 ${fmtSize(j.result_size)}`;
     return `<div class="job">
       <div class="icon" style="background:${color}">${ch}</div>
-      <div class="main"><div class="name">${j.filename}</div>
+      <div class="main"><div class="name">${esc(j.filename)}</div>
         <div class="meta">${meta}</div>
         ${j.status==="processing"?`<div class="bar"><i style="width:${j.progress||5}%"></i></div>`:""}
       </div>
@@ -477,7 +685,7 @@ async function submit(url,formData){
   return j;
 }
 
-/* 三个工具的提交 */
+/* 五个工具的提交 */
 $("#btnTranslate").onclick=async()=>{
   if(!translateFile)return alert("请先选择要翻译的文件");
   if(!$("#baseUrl").value||!$("#model").value){
@@ -506,6 +714,28 @@ $("#btnImage2pdf").onclick=async()=>{
   fd.append("page_size",pageSize);
   const j=await submit("/api/image2pdf",fd);
   if(j&&j.status==="done"){imageFiles=[];renderThumbs();}
+};
+$("#btnScan").onclick=async()=>{
+  if(!scanFiles.length)return alert("请先选择照片");
+  if(scanFiles.length>50)return alert("扫描 PDF 一次最多 50 张照片");
+  const totalBytes=scanFiles.reduce((a,f)=>a+f.size,0);
+  if(totalBytes>70*1024*1024)return alert("所有照片合计 "+fmtSize(totalBytes)+"，超过 70MB 上限");
+  const fd=new FormData();
+  scanFiles.forEach(f=>fd.append("files",f));
+  fd.append("filters",FILTER_ORDER.filter(x=>scanFilters.has(x)).join(","));
+  fd.append("page_size",scanSize);
+  const j=await submit("/api/scan",fd);
+  if(j&&j.status==="done"){scanFiles=[];scanSel=0;renderScan();}
+};
+$("#btnMerge").onclick=async()=>{
+  if(mergeFiles.length<2)return alert("PDF 合并至少需要两个 PDF 文件");
+  if(mergeFiles.length>20)return alert("PDF 合并一次最多 20 个文件");
+  const totalBytes=mergeFiles.reduce((a,f)=>a+f.size,0);
+  if(totalBytes>70*1024*1024)return alert("所有 PDF 合计 "+fmtSize(totalBytes)+"，超过 70MB 上限");
+  const fd=new FormData();
+  mergeFiles.forEach(f=>fd.append("files",f));
+  const j=await submit("/api/merge",fd);
+  if(j&&j.status==="done"){mergeFiles=[];renderMerge();}
 };
 $("#btnCompress").onclick=async()=>{
   if(!compressFile)return alert("请先选择 PDF 文件");
