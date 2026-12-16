@@ -27,7 +27,11 @@ MAX_COMPRESS_UPLOAD = 70 * 1024 * 1024  # PDF 压缩单文件上限 70MB
 MAX_SCAN_UPLOAD = 70 * 1024 * 1024  # 扫描 PDF 全部照片合计上限 70MB
 MAX_MERGE_UPLOAD = 70 * 1024 * 1024  # PDF 合并全部文件合计上限 70MB
 
-app = FastAPI(title="文档工具箱", version="1.1.0")
+VERSION = "1.1.0"
+RELEASES_API = "https://api.github.com/repos/yuyantan02-cmyk/doc-toolbox/releases/latest"
+RELEASES_URL = "https://github.com/yuyantan02-cmyk/doc-toolbox/releases/latest"
+
+app = FastAPI(title="文档工具箱", version=VERSION)
 
 # 内存任务表：{job_id: {...}}（本地单机工具，重启即清空）
 JOBS = {}
@@ -140,6 +144,35 @@ def system_info():
         ),
     }
 
+
+
+def _version_tuple(v: str):
+    try:
+        return tuple(int(x) for x in v.strip().lstrip("vV").split("."))
+    except Exception:
+        return (0,)
+
+
+@app.get("/api/check-update")
+def check_update():
+    """查 GitHub 最新 Release，有新版才提醒；无网/失败一律当作无更新，不报错。"""
+    result = {"current": VERSION, "latest": VERSION, "has_update": False, "url": RELEASES_URL}
+    try:
+        import httpx
+
+        r = httpx.get(RELEASES_API, timeout=5,
+                      headers={"Accept": "application/vnd.github+json",
+                               "User-Agent": "doc-toolbox"})
+        if r.status_code == 200:
+            tag = str(r.json().get("tag_name") or "").strip()
+            latest = tag.lstrip("vV")
+            if latest:
+                result["latest"] = latest
+                result["has_update"] = _version_tuple(latest) > _version_tuple(VERSION)
+                result["url"] = r.json().get("html_url") or RELEASES_URL
+    except Exception:
+        pass
+    return result
 
 @app.get("/api/meta")
 def meta():

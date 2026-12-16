@@ -162,9 +162,15 @@ details.settings summary{cursor:pointer;font-weight:700;font-size:14px}
 .del:hover{color:var(--bad);border-color:var(--bad)}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-height:1.8}
 @media(max-width:640px){.job{flex-wrap:wrap}.tab{font-size:13px}}
+#updateBar{display:none;background:linear-gradient(90deg,#3b5bdb,#7048e8);color:#fff;
+  padding:10px 16px;text-align:center;font-size:14px;position:relative;z-index:5}
+#updateBar a{color:#fff;font-weight:700;text-decoration:underline}
+#updateBar button{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  background:transparent;border:none;color:#fff;font-size:16px;cursor:pointer;padding:4px 8px}
 </style>
 </head>
 <body>
+<div id="updateBar"></div>
 <header>
   <div class="glyphs" id="glyphs"></div>
   <button id="themeBtn">🌙 深色</button>
@@ -198,7 +204,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>上传文档，逐句严谨翻译</h2>
       <p class="hint">PDF 保留原版式原位替换译文；Word 保留样式；Excel 只翻文字、公式不动。扫描版 PDF（纯图片）暂不支持。</p>
       <div class="drop" id="dropTranslate" style="margin-top:16px">
-        <div class="big">📄</div><p>点击选择文件（单文件上限 70MB）</p>
+        <div class="big">📄</div><p>点击选择 · 复制后按 ⌘V / Ctrl+V 粘贴（单文件上限 70MB）</p>
         <div class="badges"><span class="badge b-pdf">PDF</span><span class="badge b-docx">Word</span><span class="badge b-xlsx">Excel</span></div>
         <div class="fileline" id="fileTranslate"></div>
       </div>
@@ -236,7 +242,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>多图合并为一个 PDF</h2>
       <p class="hint">图片原样嵌入，不重新压缩，画质零损失。可拖动下方箭头调整顺序，每图一页。</p>
       <div class="drop" id="dropImages" style="margin-top:16px">
-        <div class="big">🖼️</div><p>点击多选图片（全部图片合计不超过 70MB）</p>
+        <div class="big">🖼️</div><p>点击多选 · 复制后按 ⌘V / Ctrl+V 粘贴（全部图片合计不超过 70MB）</p>
         <div class="badges"><span class="badge b-img">JPG</span><span class="badge b-img">PNG</span><span class="badge b-img">WebP</span><span class="badge b-img">GIF</span><span class="badge b-img">BMP</span></div>
       </div>
       <input type="file" id="inputImages" accept="image/*" multiple hidden>
@@ -255,7 +261,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>照片扫描成 PDF，滤镜可叠加</h2>
       <p class="hint">拍下文档照片，选增强滤镜——四个可任意叠加多选，按固定顺序依次生效，下方实时预览就是最终效果。点缩略图切换预览页，箭头调整页序。</p>
       <div class="drop" id="dropScan" style="margin-top:16px">
-        <div class="big">📷</div><p>点击多选照片（最多 50 张，合计不超过 70MB）</p>
+        <div class="big">📷</div><p>点击多选 · 复制后按 ⌘V / Ctrl+V 粘贴（最多 50 张，合计不超过 70MB）</p>
         <div class="badges"><span class="badge b-img">JPG</span><span class="badge b-img">PNG</span><span class="badge b-img">WebP</span><span class="badge b-img">GIF</span><span class="badge b-img">BMP</span></div>
       </div>
       <input type="file" id="inputScan" accept="image/*" multiple hidden>
@@ -285,7 +291,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>多个 PDF 合并成一个</h2>
       <p class="hint">按列表顺序合并，页面内容原样保留。用箭头调整顺序，加密或损坏的文件会明确报出文件名。</p>
       <div class="drop" id="dropMerge" style="margin-top:16px">
-        <div class="big">🧩</div><p>点击多选 PDF（2–20 个，合计不超过 70MB）</p>
+        <div class="big">🧩</div><p>点击多选 · 复制后按 ⌘V / Ctrl+V 粘贴（2–20 个，合计不超过 70MB）</p>
         <div class="badges"><span class="badge b-pdf">PDF</span></div>
       </div>
       <input type="file" id="inputMerge" accept=".pdf" multiple hidden>
@@ -300,7 +306,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>压缩 PDF，只压体积不压画质</h2>
       <p class="hint">无损模式图片不降分辨率、不有损重编码，绝不变马赛克；能压多少取决于原文件本身，已优化过的文件降幅会比较小。</p>
       <div class="drop" id="dropCompress" style="margin-top:16px">
-        <div class="big">🗜️</div><p>点击选择 PDF（单文件上限 70MB）</p>
+        <div class="big">🗜️</div><p>点击选择 · 复制后按 ⌘V / Ctrl+V 粘贴（单文件上限 70MB）</p>
         <div class="badges"><span class="badge b-pdf">PDF</span></div>
         <div class="fileline" id="fileCompress"></div>
       </div>
@@ -745,6 +751,15 @@ $("#btnCompress").onclick=async()=>{
 };
 
 loadMeta(); renderJobs();
+
+/* 更新检查：有新版顶部横幅提醒，失败静默 */
+fetch('/api/check-update').then(r=>r.json()).then(d=>{
+  if(!d.has_update) return;
+  const bar=document.getElementById('updateBar');
+  bar.innerHTML='🎉 新版本 v'+d.latest+' 已发布，<a href="'+d.url+'" target="_blank" rel="noopener">点击去 GitHub 下载更新</a>'
+    +'<button aria-label="关闭" onclick="document.getElementById(\'updateBar\').remove()">✕</button>';
+  bar.style.display='block';
+}).catch(()=>{});
 </script>
 </body>
 </html>

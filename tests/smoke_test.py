@@ -254,4 +254,10 @@ r = client.post("/api/merge",
                 files=[("files", ("m-a.pdf", pa.read_bytes(), "application/pdf"))])
 check("接口 /api/merge 只传 1 个报错", r.status_code == 400 and "至少" in r.json()["detail"])
 
+r = client.get("/api/check-update")
+d = r.json()
+check("接口 /api/check-update 结构完整（无网容忍 has_update=false）",
+      r.status_code == 200 and d["current"] == "1.1.0"
+      and isinstance(d["has_update"], bool) and "latest" in d and "url" in d)
+
 print(f"\n全部 {len(PASS)} 项检查通过 ✅  测试文件在 {TMP}")

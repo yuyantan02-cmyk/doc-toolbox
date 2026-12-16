@@ -114,6 +114,10 @@ python -m app.cli scan 照片1.jpg 照片2.jpg --filters contrast,bw,sharpen
 python -m app.cli merge 1.pdf 2.pdf 3.pdf -o 合并.pdf
 ```
 
+## 更新提醒
+
+软件打开时会自动查一次 GitHub 最新 Release（当前版本 v1.1.0）：有新版会在页面顶部显示横幅，点一下跳到 GitHub 下载新版 exe 覆盖即可。无网或查询失败时静默跳过，不影响使用；检查只向 GitHub 发一个公开请求，不上传任何文件和数据。Muse 空间版同理：有新版时横幅提醒去 GitHub 复制新版 PROMPT 重新生成。
+
 ## 限制说明
 
 - 文档翻译、PDF 压缩：单文件上限 70MB；图片转 PDF / 扫描 PDF：最多 50 张、全部合计不超过 70MB；PDF 合并：2–20 个、全部合计不超过 70MB
