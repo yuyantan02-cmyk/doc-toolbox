@@ -198,7 +198,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>上传文档，逐句严谨翻译</h2>
       <p class="hint">PDF 保留原版式原位替换译文；Word 保留样式；Excel 只翻文字、公式不动。扫描版 PDF（纯图片）暂不支持。</p>
       <div class="drop" id="dropTranslate" style="margin-top:16px">
-        <div class="big">📄</div><p>拖拽文件到这里，或点击选择（单文件上限 70MB）</p>
+        <div class="big">📄</div><p>点击选择文件（单文件上限 70MB）</p>
         <div class="badges"><span class="badge b-pdf">PDF</span><span class="badge b-docx">Word</span><span class="badge b-xlsx">Excel</span></div>
         <div class="fileline" id="fileTranslate"></div>
       </div>
@@ -236,7 +236,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>多图合并为一个 PDF</h2>
       <p class="hint">图片原样嵌入，不重新压缩，画质零损失。可拖动下方箭头调整顺序，每图一页。</p>
       <div class="drop" id="dropImages" style="margin-top:16px">
-        <div class="big">🖼️</div><p>拖拽图片到这里，或点击多选（全部图片合计不超过 70MB）</p>
+        <div class="big">🖼️</div><p>点击多选图片（全部图片合计不超过 70MB）</p>
         <div class="badges"><span class="badge b-img">JPG</span><span class="badge b-img">PNG</span><span class="badge b-img">WebP</span><span class="badge b-img">GIF</span><span class="badge b-img">BMP</span></div>
       </div>
       <input type="file" id="inputImages" accept="image/*" multiple hidden>
@@ -255,7 +255,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>照片扫描成 PDF，滤镜可叠加</h2>
       <p class="hint">拍下文档照片，选增强滤镜——四个可任意叠加多选，按固定顺序依次生效，下方实时预览就是最终效果。点缩略图切换预览页，箭头调整页序。</p>
       <div class="drop" id="dropScan" style="margin-top:16px">
-        <div class="big">📷</div><p>拖拽照片到这里，或点击多选（最多 50 张，合计不超过 70MB）</p>
+        <div class="big">📷</div><p>点击多选照片（最多 50 张，合计不超过 70MB）</p>
         <div class="badges"><span class="badge b-img">JPG</span><span class="badge b-img">PNG</span><span class="badge b-img">WebP</span><span class="badge b-img">GIF</span><span class="badge b-img">BMP</span></div>
       </div>
       <input type="file" id="inputScan" accept="image/*" multiple hidden>
@@ -285,7 +285,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>多个 PDF 合并成一个</h2>
       <p class="hint">按列表顺序合并，页面内容原样保留。用箭头调整顺序，加密或损坏的文件会明确报出文件名。</p>
       <div class="drop" id="dropMerge" style="margin-top:16px">
-        <div class="big">🧩</div><p>拖拽 PDF 到这里，或点击多选（2–20 个，合计不超过 70MB）</p>
+        <div class="big">🧩</div><p>点击多选 PDF（2–20 个，合计不超过 70MB）</p>
         <div class="badges"><span class="badge b-pdf">PDF</span></div>
       </div>
       <input type="file" id="inputMerge" accept=".pdf" multiple hidden>
@@ -300,7 +300,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-
       <h2>压缩 PDF，只压体积不压画质</h2>
       <p class="hint">无损模式图片不降分辨率、不有损重编码，绝不变马赛克；能压多少取决于原文件本身，已优化过的文件降幅会比较小。</p>
       <div class="drop" id="dropCompress" style="margin-top:16px">
-        <div class="big">🗜️</div><p>拖拽 PDF 到这里，或点击选择（单文件上限 70MB）</p>
+        <div class="big">🗜️</div><p>点击选择 PDF（单文件上限 70MB）</p>
         <div class="badges"><span class="badge b-pdf">PDF</span></div>
         <div class="fileline" id="fileCompress"></div>
       </div>
